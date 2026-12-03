@@ -39,8 +39,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
       ),
       appBar: AppBar(
         title: const Text('Budget'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Add budget',

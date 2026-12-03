@@ -9,11 +9,19 @@ Built as a learning project (personal use) and portfolio piece. Zero third-party
 ## Features
 
 ### Core tracking
-- **Balance card** with mask/reveal toggle (eye icon)
-- **Add / Deduct** money with optional source or reason
-- **Transaction history** across three tabs — All, Income, Expenditures
+- **One day at a time** — Home shows only the selected day's transactions (00:00–23:59)
+- **Day navigation** — ← / → arrows, swipe on the balance card, or the calendar button (bottom right)
+- **Calendar sheet** — tap any day to jump to it; days with activity are dotted (green = net in, red = net out)
+- **Balance card** — wallet balance at 23:59:59 for the chosen day (or "now" for today), compared with the balance at 00:00:00, plus money in / money out; eye icon masks every amount
+- **Add / Deduct** money with category and optional note
+- **Transaction list** across three tabs — All, In, Out — with category icons and times
 - **Currency formatting** — thousands separators (GH₵ 12,345.67)
-- **Reset all** from a floating action button (with confirmation)
+- **Light & dark mode** follow the system setting
+
+### Security & settings
+- **6-digit PIN** set on first launch and asked on every launch; auto-submits on the sixth digit
+- Wrong-PIN lockout (30 s after 5 misses, doubling up to 1 h); "Forgot PIN?" erases local data to start over
+- **Profile › Settings** — Change PIN, Backup & restore, Reset all data
 
 ### Reports
 - **Daily report** — today's totals + last-7-days net bar chart
@@ -48,6 +56,7 @@ Built as a learning project (personal use) and portfolio piece. Zero third-party
 
 ### Navigation
 - **App drawer** with 7 destinations: Home, Budget, Savings, Daily / Weekly / Monthly Report, Profile
+- Settings live under Profile (gear icon)
 - Drawer accessible from every screen, current screen highlighted
 
 ---
@@ -59,7 +68,6 @@ Built as a learning project (personal use) and portfolio piece. Zero third-party
 - Transactions, budgets, and savings persist locally in SQLite across restarts
 
 ### Planned
-- **PIN lock gate** — setup on first launch and unlock on later opens; needs secure local storage for the PIN verifier.
 - **Bottom navigation** — deferred; drawer covers navigation for now.
 - **Backdating** — date picker in the amount dialog so reports can show historical data.
 
@@ -103,7 +111,11 @@ lib/
 │   ├── date_format.dart               formatDateTime helper (no intl dependency)
 │   └── currency_format.dart           formatAmount — thousands separators
 ├── screens/
-│   ├── home_screen.dart               Balance + add/deduct + tabs + reset FAB
+│   ├── launch_gate.dart               PIN setup/unlock while data loads in the background
+│   ├── pin_setup_screen.dart          Create / change PIN
+│   ├── pin_unlock_screen.dart         Unlock on launch, lockout countdown, forgot PIN
+│   ├── settings_screen.dart           Change PIN, backup & restore, reset
+│   ├── home_screen.dart               Day view: navigator + balance card + tabs + calendar FAB
 │   ├── budget_screen.dart             Category budget editor
 │   ├── savings_screen.dart            Monthly target + contributions
 │   ├── daily_report_screen.dart       Today + last-7-days chart
@@ -111,7 +123,9 @@ lib/
 │   ├── monthly_report_screen.dart     Monthly totals + scope chips + chart
 │   └── profile_screen.dart            Archetype + signals + advice
 └── widgets/
-├── balance_card.dart              Masked/unmasked amount (Flexible + FittedBox)
+├── balance_card.dart              Day balance: 00:00 vs 23:59, in/out, mask toggle
+├── day_picker_sheet.dart          Month calendar bottom sheet
+├── pin_pad.dart                   6-dot PIN entry + number pad
 ├── ledger_drawer.dart             Shared navigation drawer
 ├── transaction_buttons.dart       Add (green) / Deduct (red)
 ├── transaction_tile.dart          One row — hand-built for width safety
@@ -175,7 +189,6 @@ Currently hardcoded as **Ghanaian Cedi (GH₵)** in lib/utils/currency_format.da
 ## Known limitations
 
 - **Local, encrypted storage.** AES-GCM protects the SQLite snapshot using a device key held by platform secure storage. The web secure-storage implementation is origin-bound; deploy the web app over HTTPS.
-- **No PIN lock.** (Planned.)
 - **No backdating.** You can only log transactions at "now." Reports for past days therefore show flat bars until backdating is added.
 - **Charts are minimal.** The bar chart shows bars only; labels are dropped below a certain bar width (e.g., the 30-day monthly chart). No line charts, no pie charts.
 

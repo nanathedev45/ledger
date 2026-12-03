@@ -38,8 +38,6 @@ class _SavingsScreenState extends State<SavingsScreen> {
       ),
       appBar: AppBar(
         title: const Text('Savings'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
         actions: [
           IconButton(
             tooltip: 'Edit monthly target',
@@ -252,9 +250,12 @@ class _ProgressCard extends StatelessWidget {
                     child: CircularProgressIndicator(
                       value: progress,
                       strokeWidth: 12,
-                      backgroundColor: Colors.blue.withOpacity(0.12),
-                      valueColor:
-                          const AlwaysStoppedAnimation<Color>(Colors.blue),
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withOpacity(0.12),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                          Theme.of(context).colorScheme.primary),
                     ),
                   ),
                   Column(
@@ -340,9 +341,11 @@ class _ContributionTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: Color(0x1F2196F3),
-          child: Icon(Icons.savings_outlined, color: Colors.blue, size: 20),
+        leading: CircleAvatar(
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          child: Icon(Icons.savings_outlined,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+              size: 20),
         ),
         title: Text(
           'GH₵ ${formatAmount(contribution.amount)}',

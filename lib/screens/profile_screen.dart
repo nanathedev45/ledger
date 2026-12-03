@@ -8,6 +8,7 @@ import '../reports/savings.dart';
 import '../state/budget_state.dart';
 import '../state/ledger_state.dart';
 import '../widgets/ledger_drawer.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final LedgerState ledger;
@@ -26,6 +27,16 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  void _openSettings() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SettingsScreen(
+        ledger: widget.ledger,
+        budget: widget.budget,
+        savings: widget.savings,
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -37,13 +48,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       appBar: AppBar(
         title: const Text('Profile'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
         actions: [
           IconButton(
-            tooltip: 'Recalculate',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => setState(() {}),
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: _openSettings,
           ),
         ],
       ),
@@ -52,7 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (context, _) {
           final limits = widget.budget.limits.values;
           final monthlyBudget =
-          limits.isEmpty ? null : limits.reduce((a, b) => a + b);
+              limits.isEmpty ? null : limits.reduce((a, b) => a + b);
 
           final profile = computeProfile(
             widget.ledger.transactions,
@@ -71,7 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 8),
                 ...profile.signals.map(
-                      (s) => _SignalCard(signal: s),
+                  (s) => _SignalCard(signal: s),
                 ),
                 const SizedBox(height: 24),
               ],
@@ -82,9 +91,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 8),
                 ...profile.advice.map(
-                      (a) => _AdviceCard(advice: a),
+                  (a) => _AdviceCard(advice: a),
                 ),
               ],
+              const SizedBox(height: 16),
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.settings_outlined),
+                  title: const Text('Settings'),
+                  subtitle: const Text('PIN, backup & restore, reset data'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _openSettings,
+                ),
+              ),
             ],
           );
         },
@@ -108,8 +128,8 @@ class _ArchetypeCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.psychology_outlined,
-                    color: Colors.blue, size: 32),
+                Icon(Icons.psychology_outlined,
+                    color: Theme.of(context).colorScheme.primary, size: 32),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -125,8 +145,7 @@ class _ArchetypeCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       const Text(
                         'Your financial archetype',
-                        style:
-                        TextStyle(fontSize: 12, color: Colors.grey),
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ],
                   ),
@@ -161,9 +180,10 @@ class _ArchetypeCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: profile.confidence,
                 minHeight: 6,
-                backgroundColor: Colors.blue.withOpacity(0.15),
-                valueColor:
-                const AlwaysStoppedAnimation<Color>(Colors.blue),
+                backgroundColor:
+                    Theme.of(context).colorScheme.primary.withOpacity(0.15),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(context).colorScheme.primary),
               ),
             ),
           ],
@@ -212,9 +232,10 @@ class _SignalCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: signal.value.clamp(0.0, 1.0),
                 minHeight: 5,
-                backgroundColor: Colors.blue.withOpacity(0.12),
-                valueColor:
-                const AlwaysStoppedAnimation<Color>(Colors.blue),
+                backgroundColor:
+                    Theme.of(context).colorScheme.primary.withOpacity(0.12),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(context).colorScheme.primary),
               ),
             ),
             const SizedBox(height: 8),

@@ -127,4 +127,47 @@ void main() {
     expect(payload, isNot(contains('Market')));
     await inspection.close();
   });
+
+  test('cached snapshot stays consistent across writes and reopen', () async {
+    final directory = await Directory.systemTemp.createTemp('ledger-cache-');
+    final databasePath = path.join(directory.path, 'ledger.db');
+    final key = SecretKey(List<int>.filled(32, 9));
+    final db = await LedgerDatabase.openForTesting(databasePath, key);
+
+    // Concurrent loads share one decrypt and see the same (empty) data.
+    final results = await Future.wait([
+      db.loadTransactions(),
+      db.loadTransactions(),
+    ]);
+    expect(results[0], isEmpty);
+    expect(results[1], isEmpty);
+
+    for (var i = 0; i < 3; i++) {
+      await db.saveTransaction(MoneyTransaction(
+        id: 'tx-$i',
+        type: TransactionType.income,
+        amount: 10.0 + i,
+        dateTime: DateTime.utc(2026, 12, 1, i),
+      ));
+    }
+    await db.saveBudget('food', 50);
+
+    // Reads come from the cache and reflect every write.
+    expect((await db.loadTransactions()).map((t) => t.id),
+        ['tx-0', 'tx-1', 'tx-2']);
+
+    // Mutating an exported snapshot must not leak into the cache.
+    final exported = await db.exportSnapshot();
+    (exported['transactions'] as List).clear();
+    expect(await db.loadTransactions(), hasLength(3));
+
+    await db.closeForTesting();
+    final reopened = await LedgerDatabase.openForTesting(databasePath, key);
+    addTearDown(() async {
+      await reopened.closeForTesting();
+      await directory.delete(recursive: true);
+    });
+    expect(await reopened.loadTransactions(), hasLength(3));
+    expect(await reopened.loadBudgets(), {'food': 50.0});
+  });
 }

@@ -34,8 +34,6 @@ class DailyReportScreen extends StatelessWidget {
       ),
       appBar: AppBar(
         title: const Text('Daily Report'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
       ),
       body: AnimatedBuilder(
         animation: ledger,

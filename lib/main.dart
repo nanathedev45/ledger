@@ -3,25 +3,17 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
-import 'reports/savings.dart';
-import 'state/budget_state.dart';
-import 'state/ledger_state.dart';
-import 'storage/ledger_database.dart';
-import 'storage/database_factory_stub.dart'
-    if (dart.library.io) 'storage/database_factory_io.dart'
-    if (dart.library.html) 'storage/database_factory_web.dart' as platform_db;
+import 'bootstrap.dart';
+import 'storage/pin_store.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await platform_db.configureDatabaseFactory();
-  final database = await LedgerDatabase.open();
-  final ledger = LedgerState(database);
-  final budget = BudgetState(database);
-  final savings = SavingsGoal(database);
-  await Future.wait([ledger.load(), budget.load(), savings.load()]);
-  runApp(LedgerApp(
-    ledger: ledger,
-    budget: budget,
-    savings: savings,
-  ));
+  // Kick off both slow reads before the first frame; neither blocks runApp.
+  final stores = loadStores();
+  final hasPin = PinStore.instance.hasPin();
+  // If either fails before the first frame listens, don't report it as an
+  // uncaught error — LaunchGate still receives it and shows an error screen.
+  stores.ignore();
+  hasPin.ignore();
+  runApp(LedgerApp(stores: stores, hasPin: hasPin));
 }

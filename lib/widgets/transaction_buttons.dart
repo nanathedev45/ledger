@@ -1,3 +1,5 @@
+// lib/widgets/transaction_buttons.dart
+
 import 'package:flutter/material.dart';
 
 class TransactionButtons extends StatelessWidget {
@@ -10,25 +12,34 @@ class TransactionButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           Expanded(
-            child: ElevatedButton.icon(
+            child: FilledButton.icon(
               onPressed: onAdd,
               icon: const Icon(Icons.add),
               label: const Text('Add'),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.green.shade700,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+              ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
-            child: ElevatedButton.icon(
+            child: FilledButton.icon(
               onPressed: onDeduct,
               icon: const Icon(Icons.remove),
               label: const Text('Deduct'),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+                minimumSize: const Size.fromHeight(48),
+              ),
             ),
           ),
         ],

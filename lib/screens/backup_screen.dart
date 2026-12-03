@@ -147,7 +147,8 @@ class _BackupScreenState extends State<BackupScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Icon(Icons.lock_outline, size: 48, color: Colors.teal),
+          Icon(Icons.lock_outline,
+              size: 48, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 12),
           const Text(
             'Your local database is encrypted on this device. Create a separate encrypted backup to move data to another device or keep an offline copy.',

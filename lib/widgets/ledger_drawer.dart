@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../navigation/screen_id.dart';
 import '../reports/savings.dart';
 import '../screens/budget_screen.dart';
-import '../screens/backup_screen.dart';
 import '../screens/daily_report_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/monthly_report_screen.dart';
@@ -42,14 +41,21 @@ class LedgerDrawer extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 24, 16, 16),
-              child: Text(
-                'Ledger',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+              child: Row(
+                children: [
+                  Icon(Icons.account_balance_wallet_outlined,
+                      color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Ledger',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
             ),
             const Divider(height: 1),
@@ -132,21 +138,6 @@ class LedgerDrawer extends StatelessWidget {
                 savings: savings,
               ),
             ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.lock_outline),
-              title: const Text('Data backup'),
-              onTap: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => BackupScreen(
-                    ledger: ledger,
-                    budget: budget,
-                    savings: savings,
-                  ),
-                ));
-              },
-            ),
           ],
         ),
       ),
@@ -165,7 +156,6 @@ class LedgerDrawer extends StatelessWidget {
       leading: Icon(icon),
       title: Text(label),
       selected: selected,
-      selectedTileColor: Colors.blue.withOpacity(0.08),
       onTap: () => _go(context, target, screen),
     );
   }

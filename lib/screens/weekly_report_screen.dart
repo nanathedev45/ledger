@@ -41,8 +41,6 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
       ),
       appBar: AppBar(
         title: const Text('Weekly Report'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
       ),
       body: AnimatedBuilder(
         animation: widget.ledger,

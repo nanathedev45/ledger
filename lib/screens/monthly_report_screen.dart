@@ -41,8 +41,6 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
       ),
       appBar: AppBar(
         title: const Text('Monthly Report'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
       ),
       body: AnimatedBuilder(
         animation: widget.ledger,

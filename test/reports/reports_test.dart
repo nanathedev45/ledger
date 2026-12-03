@@ -208,4 +208,100 @@ void main() {
       expect(b.first.expense, 20.0);
     });
   });
+
+  group('getDayBalance', () {
+    final txs = [
+      _tx(
+          type: TransactionType.income,
+          amount: 500,
+          at: DateTime(2024, 6, 14, 23, 59, 59)),
+      _tx(
+          type: TransactionType.expense,
+          amount: 100,
+          at: DateTime(2024, 6, 15)), // exactly 00:00:00 counts for the 15th
+      _tx(
+          type: TransactionType.income,
+          amount: 50,
+          at: DateTime(2024, 6, 15, 12)),
+      _tx(
+          type: TransactionType.expense,
+          amount: 25,
+          at: DateTime(2024, 6, 15, 23, 59, 59, 999)),
+      _tx(
+          type: TransactionType.expense,
+          amount: 1000,
+          at: DateTime(2024, 6, 16)), // next day, ignored
+    ];
+
+    test('opening is balance at 00:00, closing at 23:59:59', () {
+      final b = getDayBalance(txs, DateTime(2024, 6, 15, 18));
+      expect(b.date, DateTime(2024, 6, 15));
+      expect(b.opening, 500.0);
+      expect(b.income, 50.0);
+      expect(b.expense, 125.0);
+      expect(b.closing, 425.0);
+      expect(b.change, -75.0);
+      expect(b.changePercent, closeTo(-15.0, 1e-9));
+    });
+
+    test('day with no activity carries the balance forward', () {
+      final b = getDayBalance(txs, DateTime(2024, 6, 20));
+      expect(b.opening, -575.0);
+      expect(b.closing, -575.0);
+      expect(b.change, 0.0);
+      expect(b.changePercent, isNull); // negative opening → no percentage
+    });
+
+    test('day before any transaction is all zero', () {
+      final b = getDayBalance(txs, DateTime(2024, 1, 1));
+      expect(b.opening, 0.0);
+      expect(b.closing, 0.0);
+      expect(b.changePercent, isNull);
+    });
+  });
+
+  group('transactionsOn', () {
+    test('returns only that day, newest first', () {
+      final txs = [
+        _tx(
+            type: TransactionType.income,
+            amount: 1,
+            at: DateTime(2024, 6, 15, 8)),
+        _tx(
+            type: TransactionType.income,
+            amount: 2,
+            at: DateTime(2024, 6, 15, 20)),
+        _tx(type: TransactionType.income, amount: 3, at: DateTime(2024, 6, 16)),
+        _tx(
+            type: TransactionType.income,
+            amount: 4,
+            at: DateTime(2024, 6, 14, 23, 59, 59)),
+      ];
+      final day = transactionsOn(txs, DateTime(2024, 6, 15));
+      expect(day.map((t) => t.amount), [2.0, 1.0]);
+    });
+  });
+
+  group('netByDay', () {
+    test('groups by calendar day', () {
+      final txs = [
+        _tx(
+            type: TransactionType.income,
+            amount: 10,
+            at: DateTime(2024, 6, 15, 8)),
+        _tx(
+            type: TransactionType.expense,
+            amount: 4,
+            at: DateTime(2024, 6, 15, 9)),
+        _tx(
+            type: TransactionType.expense,
+            amount: 7,
+            at: DateTime(2024, 6, 16, 9)),
+      ];
+      expect(netByDay(txs), {
+        DateTime(2024, 6, 15): 6.0,
+        DateTime(2024, 6, 16): -7.0,
+      });
+    });
+  });
 }

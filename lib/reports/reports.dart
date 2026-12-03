@@ -262,3 +262,91 @@ List<CategoryTotal> getCategoryBreakdown(
 
   return result;
 }
+
+/// Wallet balance at the edges of one calendar day.
+///
+/// `opening` is the balance at 00:00:00 (everything before the day started);
+/// `closing` is the balance at 23:59:59 (everything up to the end of the day).
+class DayBalance {
+  final DateTime date;
+  final double opening;
+  final double closing;
+  final double income;
+  final double expense;
+
+  const DayBalance({
+    required this.date,
+    required this.opening,
+    required this.closing,
+    required this.income,
+    required this.expense,
+  });
+
+  double get change => closing - opening;
+
+  /// Percentage change vs. the opening balance, or null when there was no
+  /// positive opening balance to compare against.
+  double? get changePercent => opening > 0 ? change / opening * 100 : null;
+}
+
+/// First instant of the calendar day containing [day].
+DateTime startOfDay(DateTime day) => DateTime(day.year, day.month, day.day);
+
+/// First instant of the calendar day after [day]. Built from calendar fields
+/// rather than `add(Duration(days: 1))` so DST changes can't skew it.
+DateTime startOfNextDay(DateTime day) =>
+    DateTime(day.year, day.month, day.day + 1);
+
+/// Transactions that happened on [day] (00:00:00 – 23:59:59), newest first.
+List<MoneyTransaction> transactionsOn(
+  List<MoneyTransaction> transactions,
+  DateTime day,
+) {
+  final start = startOfDay(day);
+  final end = startOfNextDay(day);
+  final result = transactions
+      .where((t) => !t.dateTime.isBefore(start) && t.dateTime.isBefore(end))
+      .toList();
+  result.sort((a, b) => b.dateTime.compareTo(a.dateTime));
+  return result;
+}
+
+/// Opening / closing balance and totals for [day].
+DayBalance getDayBalance(List<MoneyTransaction> transactions, DateTime day) {
+  final start = startOfDay(day);
+  final end = startOfNextDay(day);
+  var opening = 0.0;
+  var income = 0.0;
+  var expense = 0.0;
+
+  for (final t in transactions) {
+    if (!t.dateTime.isBefore(end)) continue; // after 23:59:59
+    final signed = t.isIncome ? t.amount : -t.amount;
+    if (t.dateTime.isBefore(start)) {
+      opening += signed;
+    } else if (t.isIncome) {
+      income += t.amount;
+    } else {
+      expense += t.amount;
+    }
+  }
+
+  return DayBalance(
+    date: start,
+    opening: opening,
+    closing: opening + income - expense,
+    income: income,
+    expense: expense,
+  );
+}
+
+/// Net movement per day for every day that has at least one transaction.
+/// Keys are midnight [DateTime]s.
+Map<DateTime, double> netByDay(List<MoneyTransaction> transactions) {
+  final result = <DateTime, double>{};
+  for (final t in transactions) {
+    final key = startOfDay(t.dateTime);
+    result[key] = (result[key] ?? 0.0) + (t.isIncome ? t.amount : -t.amount);
+  }
+  return result;
+}

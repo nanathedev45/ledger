@@ -15,13 +15,13 @@ class BarDatum {
 
 class SimpleBarChart extends StatelessWidget {
   final List<BarDatum> data;
-  final Color color;
+  final Color? color;
   final double height;
 
   const SimpleBarChart({
     Key? key,
     required this.data,
-    this.color = Colors.blue,
+    this.color,
     this.height = 160,
   }) : super(key: key);
 
@@ -41,8 +41,7 @@ class SimpleBarChart extends StatelessWidget {
         final perBar = totalWidth / data.length;
         final showLabels = perBar >= 14.0;
 
-        final maxVal =
-        data.map((d) => d.value).reduce((a, b) => a > b ? a : b);
+        final maxVal = data.map((d) => d.value).reduce((a, b) => a > b ? a : b);
         final safeMax = maxVal <= 0 ? 1.0 : maxVal;
 
         return SizedBox(
@@ -61,7 +60,7 @@ class SimpleBarChart extends StatelessWidget {
                       height: (barAreaHeight * frac).clamp(0.0, barAreaHeight),
                       margin: const EdgeInsets.symmetric(horizontal: 1),
                       decoration: BoxDecoration(
-                        color: color,
+                        color: color ?? Theme.of(context).colorScheme.primary,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

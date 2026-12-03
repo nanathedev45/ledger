@@ -19,6 +19,11 @@ class LedgerDatabase {
   final Lock _writeLock = Lock();
   static Future<LedgerDatabase>? _opening;
 
+  /// Decrypted snapshot, read once and kept in memory. Every load shares it
+  /// instead of decrypting + parsing the whole vault again, and writes swap
+  /// in the new snapshot only after it has been persisted.
+  Future<Map<String, dynamic>>? _cached;
+
   static Future<LedgerDatabase> open() {
     _opening ??= _open();
     return _opening!;
@@ -131,6 +136,19 @@ class LedgerDatabase {
     return snapshot;
   }
 
+  Future<Map<String, dynamic>> _snapshot() {
+    final pending = _cached ??= _readSnapshot();
+    // A failed read must not stick: drop it so the next call retries.
+    pending.catchError((Object _) {
+      if (identical(_cached, pending)) _cached = null;
+      return <String, dynamic>{};
+    });
+    return pending;
+  }
+
+  static Map<String, dynamic> _clone(Map<String, dynamic> snapshot) =>
+      jsonDecode(jsonEncode(snapshot)) as Map<String, dynamic>;
+
   Future<Map<String, dynamic>> _readSnapshot() async {
     final rows = await _database.query('vault', where: 'id = 1');
     if (rows.isEmpty) return _emptySnapshot();
@@ -159,14 +177,16 @@ class LedgerDatabase {
 
   Future<T> _mutate<T>(T Function(Map<String, dynamic>) action) =>
       _writeLock.synchronized(() async {
-        final snapshot = await _readSnapshot();
+        // Work on a copy so a failed write leaves the cache untouched.
+        final snapshot = _clone(await _snapshot());
         final result = action(snapshot);
         await _writeSnapshot(snapshot);
+        _cached = Future.value(snapshot);
         return result;
       });
 
   Future<List<MoneyTransaction>> loadTransactions() async {
-    final snapshot = await _readSnapshot();
+    final snapshot = await _snapshot();
     final items = snapshot['transactions'] as List<dynamic>;
     return items
         .map((item) => MoneyTransaction.fromJson(
@@ -192,7 +212,7 @@ class LedgerDatabase {
       });
 
   Future<Map<String, double>> loadBudgets() async {
-    final snapshot = await _readSnapshot();
+    final snapshot = await _snapshot();
     return Map<String, double>.from(
       (snapshot['budgets'] as Map).map(
         (key, value) => MapEntry(key as String, (value as num).toDouble()),
@@ -215,14 +235,14 @@ class LedgerDatabase {
       });
 
   Future<double> loadMonthlyTarget() async =>
-      ((await _readSnapshot())['monthlyTarget'] as num).toDouble();
+      ((await _snapshot())['monthlyTarget'] as num).toDouble();
 
   Future<void> saveMonthlyTarget(double amount) => _mutate<void>((snapshot) {
         snapshot['monthlyTarget'] = amount;
       });
 
   Future<List<SavingsContribution>> loadContributions() async {
-    final snapshot = await _readSnapshot();
+    final snapshot = await _snapshot();
     return (snapshot['contributions'] as List<dynamic>)
         .map((item) => SavingsContribution(
               id: (item as Map)['id'] as int,
@@ -257,7 +277,8 @@ class LedgerDatabase {
         snapshot['nextContributionId'] = 1;
       });
 
-  Future<Map<String, dynamic>> exportSnapshot() => _readSnapshot();
+  Future<Map<String, dynamic>> exportSnapshot() async =>
+      _clone(await _snapshot());
 
   Future<void> importSnapshot(Map<String, dynamic> snapshot) async {
     if (snapshot['transactions'] is! List ||
@@ -325,6 +346,9 @@ class LedgerDatabase {
       });
     }
     normalized['nextContributionId'] = nextId;
-    await _writeLock.synchronized(() => _writeSnapshot(normalized));
+    await _writeLock.synchronized(() async {
+      await _writeSnapshot(normalized);
+      _cached = Future.value(_clone(normalized));
+    });
   }
 }
