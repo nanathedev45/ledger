@@ -50,7 +50,9 @@ class LedgerDatabase {
     final db = await openDatabase(
       databasePath,
       version: 2,
-      onConfigure: (db) => db.execute('PRAGMA secure_delete = ON'),
+      // rawQuery, not execute: this PRAGMA returns a row, and Android's
+      // SQLite rejects execute() for statements that return rows.
+      onConfigure: (db) => db.rawQuery('PRAGMA secure_delete = ON'),
       onCreate: (db, version) => db.execute(
         'CREATE TABLE vault (id INTEGER PRIMARY KEY CHECK (id = 1), payload TEXT NOT NULL)',
       ),
